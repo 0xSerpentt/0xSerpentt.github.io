@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Dev — AI & Telegram Боты</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Unbounded:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #0f0f1a;
+    --accent: #00ff88;
+    --accent2: #7c3aed;
+    --accent3: #ff3366;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --card: #13131f;
+    --border: #1e1e32;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.1s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-follower {
+    width: 36px; height: 36px;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9998;
+    transition: all 0.15s ease;
+    opacity: 0.5;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 20px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(20px);
+  }
+
+  .nav-logo {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 900;
+    font-size: 18px;
+    color: var(--accent);
+    text-decoration: none;
+    letter-spacing: -0.5px;
+  }
+  .nav-logo span { color: var(--text); }
+
+  .nav-links { display: flex; gap: 32px; list-style: none; }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 120px 40px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-content { max-width: 900px; }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 6px 16px;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+    animation: fadeInUp 0.6s ease both;
+  }
+
+  .badge-dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.5); }
+  }
+
+  .hero-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(48px, 8vw, 96px);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -3px;
+    margin-bottom: 32px;
+    animation: fadeInUp 0.6s 0.1s ease both;
+  }
+
+  .hero-title .line1 { display: block; color: var(--text); }
+  .hero-title .line2 { display: block; color: var(--accent); }
+  .hero-title .line3 { display: block; color: var(--muted); font-weight: 300; }
+
+  .hero-sub {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.8;
+    max-width: 560px;
+    margin-bottom: 48px;
+    animation: fadeInUp 0.6s 0.2s ease both;
+  }
+
+  .hero-sub strong { color: var(--text); }
+
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    animation: fadeInUp 0.6s 0.3s ease both;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    padding: 14px 32px;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-primary:hover { background: #00cc6a; transform: translateY(-2px); }
+
+  .btn-secondary {
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px 32px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    text-decoration: none;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .hero-stats {
+    position: absolute;
+    right: 40px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    animation: fadeInRight 0.8s 0.4s ease both;
+  }
+
+  .stat {
+    text-align: right;
+    border-right: 2px solid var(--accent);
+    padding-right: 20px;
+  }
+
+  .stat-num {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-top: 4px;
+  }
+
+  .marquee-wrap {
+    overflow: hidden;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 0;
+    background: var(--bg2);
+    position: relative;
+    z-index: 1;
+  }
+
+  .marquee {
+    display: flex;
+    gap: 60px;
+    animation: marquee 20s linear infinite;
+    white-space: nowrap;
+  }
+
+  .marquee-item {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .marquee-item::after {
+    content: '◆';
+    color: var(--accent);
+    font-size: 8px;
+  }
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  section {
+    padding: 100px 40px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 32px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .section-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 900;
+    letter-spacing: -2px;
+    line-height: 1.05;
+    margin-bottom: 60px;
+  }
+
+  .services { background: var(--bg); }
+
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1px;
+    border: 1px solid var(--border);
+  }
+
+  .service-card {
+    background: var(--card);
+    padding: 40px;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .service-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s;
+  }
+
+  .service-card:hover::before { transform: scaleX(1); }
+  .service-card:hover { background: #16162a; }
+
+  .service-icon {
+    font-size: 40px;
+    margin-bottom: 20px;
+    display: block;
+  }
+
+  .service-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+  }
+
+  .service-desc {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 20px;
+  }
+
+  .service-price {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--accent);
+  }
+
+  .service-price span {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-left: 4px;
+  }
+
+  .service-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .tag {
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+  }
+
+  .projects { background: var(--bg2); }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 24px;
+  }
+
+  .project-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    transition: all 0.3s;
+    position: relative;
+  }
+
+  .project-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-4px);
+  }
+
+  .project-header {
+    padding: 32px 32px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .project-num {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 48px;
+    font-weight: 900;
+    color: var(--border);
+    line-height: 1;
+  }
+
+  .project-badge {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 12px;
+  }
+
+  .project-body { padding: 20px 32px 32px; }
+
+  .project-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+  }
+
+  .project-desc {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 24px;
+  }
+
+  .project-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .stack-tag {
+    background: rgba(0,255,136,0.08);
+    color: var(--accent);
+    font-size: 11px;
+    padding: 4px 12px;
+    letter-spacing: 1px;
+  }
+
+  .project-metrics {
+    display: flex;
+    gap: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .metric { }
+  .metric-val {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .metric-key {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .process { background: var(--bg); }
+
+  .process-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border-left: 1px solid var(--border);
+    margin-left: 40px;
+  }
+
+  .step {
+    padding: 32px 40px;
+    position: relative;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.2s;
+  }
+
+  .step:hover { background: var(--card); }
+
+  .step::before {
+    content: '';
+    width: 12px; height: 12px;
+    background: var(--border);
+    border-radius: 50%;
+    position: absolute;
+    left: -6px;
+    top: 40px;
+    transition: background 0.2s;
+  }
+
+  .step:hover::before { background: var(--accent); }
+
+  .step-num {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+  }
+
+  .step-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .step-desc {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    max-width: 600px;
+  }
+
+  .stack-section { background: var(--bg2); }
+
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 1px;
+    border: 1px solid var(--border);
+  }
+
+  .stack-item {
+    background: var(--card);
+    padding: 28px 20px;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: default;
+  }
+
+  .stack-item:hover {
+    background: #16162a;
+    color: var(--accent);
+  }
+
+  .stack-emoji { font-size: 28px; margin-bottom: 8px; display: block; }
+
+  .stack-name {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .stack-item:hover .stack-name { color: var(--accent); }
+
+  .contact {
+    background: var(--bg);
+    text-align: center;
+  }
+
+  .contact-inner {
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  .contact .section-title {
+    font-size: clamp(40px, 7vw, 80px);
+    margin-bottom: 24px;
+  }
+
+  .contact-sub {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.8;
+    margin-bottom: 48px;
+  }
+
+  .contact-links {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .contact-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 28px;
+    border: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .contact-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,255,136,0.05);
+  }
+
+  .contact-guarantee {
+    margin-top: 60px;
+    padding: 32px;
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .guarantee-icon { font-size: 32px; }
+
+  .guarantee-text {
+    text-align: left;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .guarantee-text strong { color: var(--accent); display: block; margin-bottom: 4px; }
+
+  footer {
+    padding: 24px 40px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer-copy {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+
+  .footer-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeInRight {
+    from { opacity: 0; transform: translate(-50%, -30px); }
+    to { opacity: 1; transform: translate(-50%, -50%); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: all 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--accent); }
+
+  @media (max-width: 768px) {
+    nav { padding: 16px 20px; }
+    .nav-links { display: none; }
+    .hero { padding: 100px 20px 60px; }
+    .hero-stats { display: none; }
+    section { padding: 60px 20px; }
+    footer { padding: 20px; flex-direction: column; gap: 12px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-follower" id="follower"></div>
+
+<nav>
+  <a href="#" class="nav-logo">0xSerpent<span>.DEV</span></a>
+  <ul class="nav-links">
+    <li><a href="#services">Услуги</a></li>
+    <li><a href="#projects">Проекты</a></li>
+    <li><a href="#stack">Стек</a></li>
+    <li><a href="#contact">Контакт</a></li>
+  </ul>
+  <a href="#contact" class="btn-primary" style="padding:10px 20px;font-size:11px;">Обсудить проект →</a>
+</nav>
+
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">
+      <div class="badge-dot"></div>
+      Доступен для новых проектов
+    </div>
+    <h1 class="hero-title">
+      <span class="line1">Python</span>
+      <span class="line2">разработчик</span>
+      <span class="line3">AI & Telegram боты</span>
+    </h1>
+    <p class="hero-sub">
+      Создаю <strong>Telegram-ботов</strong>, которые автоматизируют бизнес-процессы и приносят деньги.
+      Интегрирую <strong>AI/ChatGPT</strong> в ваш бизнес. Сдаю в срок, без воды.
+    </p>
+    <div class="hero-actions">
+      <a href="#contact" class="btn-primary">Заказать бота ↗</a>
+      <a href="#projects" class="btn-secondary">Смотреть проекты</a>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-num">15+</div>
+      <div class="stat-label">Проектов</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">48ч</div>
+      <div class="stat-label">Старт работ</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">100%</div>
+      <div class="stat-label">Результат</div>
+    </div>
+  </div>
+</section>
+
+<div class="marquee-wrap">
+  <div class="marquee">
+    <span class="marquee-item">Python</span>
+    <span class="marquee-item">Telegram Bot API</span>
+    <span class="marquee-item">OpenAI / GPT-4</span>
+    <span class="marquee-item">Автоматизация</span>
+    <span class="marquee-item">Aiogram 3</span>
+    <span class="marquee-item">PostgreSQL</span>
+    <span class="marquee-item">FastAPI</span>
+    <span class="marquee-item">n8n / Make</span>
+    <span class="marquee-item">Python</span>
+    <span class="marquee-item">Telegram Bot API</span>
+    <span class="marquee-item">OpenAI / GPT-4</span>
+    <span class="marquee-item">Автоматизация</span>
+    <span class="marquee-item">Aiogram 3</span>
+    <span class="marquee-item">PostgreSQL</span>
+    <span class="marquee-item">FastAPI</span>
+    <span class="marquee-item">n8n / Make</span>
+  </div>
+</div>
+
+<section class="services" id="services">
+  <div class="section-label">Что делаю</div>
+  <h2 class="section-title reveal">Услуги</h2>
+
+  <div class="services-grid">
+    <div class="service-card reveal">
+      <span class="service-icon">🤖</span>
+      <div class="service-title">Telegram-боты под ключ</div>
+      <p class="service-desc">Боты для продаж, поддержки, рассылок, записи, оплаты. Интеграция с CRM, складом, базами данных. Полная автоматизация бизнес-процессов.</p>
+      <div class="service-price">от 25 000 ₽ <span>/ проект</span></div>
+      <div class="service-tags">
+        <span class="tag">aiogram 3</span>
+        <span class="tag">PostgreSQL</span>
+        <span class="tag">Redis</span>
+        <span class="tag">Webhook</span>
+      </div>
+    </div>
+
+    <div class="service-card reveal">
+      <span class="service-icon">🧠</span>
+      <div class="service-title">AI-ассистенты для бизнеса</div>
+      <p class="service-desc">Боты на базе GPT-4, обученные на ваших данных. Отвечают на вопросы клиентов, обрабатывают заявки, анализируют документы — 24/7 без перерывов.</p>
+      <div class="service-price">от 40 000 ₽ <span>/ проект</span></div>
+      <div class="service-tags">
+        <span class="tag">OpenAI API</span>
+        <span class="tag">LangChain</span>
+        <span class="tag">RAG</span>
+        <span class="tag">Fine-tuning</span>
+      </div>
+    </div>
+
+    <div class="service-card reveal">
+      <span class="service-icon">⚙️</span>
+      <div class="service-title">Автоматизация процессов</div>
+      <p class="service-desc">Парсинг данных, автоматические отчёты, интеграция сервисов через API. Убираю рутину — вы занимаетесь бизнесом, а не ручным трудом.</p>
+      <div class="service-price">от 15 000 ₽ <span>/ проект</span></div>
+      <div class="service-tags">
+        <span class="tag">Python</span>
+        <span class="tag">Selenium</span>
+        <span class="tag">REST API</span>
+        <span class="tag">Cron</span>
+      </div>
+    </div>
+
+    <div class="service-card reveal">
+      <span class="service-icon">💳</span>
+      <div class="service-title">Боты с оплатой и магазины</div>
+      <p class="service-desc">Полноценные магазины внутри Telegram. Каталог, корзина, оплата через ЮKassa/Stripe, уведомления, аналитика продаж и управление товарами.</p>
+      <div class="service-price">от 50 000 ₽ <span>/ проект</span></div>
+      <div class="service-tags">
+        <span class="tag">ЮKassa</span>
+        <span class="tag">Telegram Pay</span>
+        <span class="tag">Admin panel</span>
+      </div>
+    </div>
+
+    <div class="service-card reveal">
+      <span class="service-icon">📊</span>
+      <div class="service-title">Боты для внутренних задач</div>
+      <p class="service-desc">HR-боты, CRM-боты, боты для команд. Таск-трекеры, согласования, уведомления, сбор данных от сотрудников — всё в привычном Telegram.</p>
+      <div class="service-price">от 30 000 ₽ <span>/ проект</span></div>
+      <div class="service-tags">
+        <span class="tag">Notion API</span>
+        <span class="tag">Google Sheets</span>
+        <span class="tag">Bitrix24</span>
+      </div>
+    </div>
+
+    <div class="service-card reveal">
+      <span class="service-icon">🔧</span>
+      <div class="service-title">Поддержка и доработки</div>
+      <p class="service-desc">Поддерживаю и развиваю существующих ботов. Исправляю баги, добавляю функции, переписываю на современный стек. Ретейнер от 15к/мес.</p>
+      <div class="service-price">от 15 000 ₽ <span>/ месяц</span></div>
+      <div class="service-tags">
+        <span class="tag">Code review</span>
+        <span class="tag">Рефакторинг</span>
+        <span class="tag">Monitoring</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="projects" id="projects">
+  <div class="section-label">Что сделал</div>
+  <h2 class="section-title reveal">Проекты</h2>
+
+  <div class="projects-grid">
+    <div class="project-card reveal">
+      <div class="project-header">
+        <div class="project-num">01</div>
+        <div class="project-badge">AI-бот</div>
+      </div>
+      <div class="project-body">
+        <div class="project-title">GPT-ассистент для онлайн-школы</div>
+        <p class="project-desc">Telegram-бот, обученный на учебных материалах школы. Отвечает на вопросы студентов, проверяет домашние задания, отправляет напоминания об уроках. Работает 24/7 вместо техподдержки.</p>
+        <div class="project-stack">
+          <span class="stack-tag">Python</span>
+          <span class="stack-tag">aiogram 3</span>
+          <span class="stack-tag">OpenAI API</span>
+          <span class="stack-tag">LangChain</span>
+          <span class="stack-tag">PostgreSQL</span>
+        </div>
+        <div class="project-metrics">
+          <div class="metric">
+            <div class="metric-val">-70%</div>
+            <div class="metric-key">Запросов в поддержку</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val">24/7</div>
+            <div class="metric-key">Без простоев</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val">500+</div>
+            <div class="metric-key">Студентов</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="project-card reveal">
+      <div class="project-header">
+        <div class="project-num">02</div>
+        <div class="project-badge">Магазин</div>
+      </div>
+      <div class="project-body">
+        <div class="project-title">Telegram-магазин цветочного бизнеса</div>
+        <p class="project-desc">Полноценный интернет-магазин в Telegram: каталог с фото, корзина, онлайн-оплата через ЮKassa, уведомления о статусах заказов, панель администратора.</p>
+        <div class="project-stack">
+          <span class="stack-tag">Python</span>
+          <span class="stack-tag">aiogram 3</span>
+          <span class="stack-tag">ЮKassa</span>
+          <span class="stack-tag">SQLite</span>
+          <span class="stack-tag">Redis</span>
+        </div>
+        <div class="project-metrics">
+          <div class="metric">
+            <div class="metric-val">+40%</div>
+            <div class="metric-key">Конверсия</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val">0 ₽</div>
+            <div class="metric-key">Комиссия эквайринг</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="project-card reveal">
+      <div class="project-header">
+        <div class="project-num">03</div>
+        <div class="project-badge">Автоматизация</div>
+      </div>
+      <div class="project-body">
+        <div class="project-title">Парсер + аналитика для e-commerce</div>
+        <p class="project-desc">Парсит цены конкурентов на Wildberries и Ozon каждый час. Строит отчёты, отправляет алерты в Telegram при изменении цен. Экономит 3+ часа ручного труда ежедневно.</p>
+        <div class="project-stack">
+          <span class="stack-tag">Python</span>
+          <span class="stack-tag">Selenium</span>
+          <span class="stack-tag">Pandas</span>
+          <span class="stack-tag">PostgreSQL</span>
+          <span class="stack-tag">Telegram Bot</span>
+        </div>
+        <div class="project-metrics">
+          <div class="metric">
+            <div class="metric-val">3ч</div>
+            <div class="metric-key">Экономия/день</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val">1000+</div>
+            <div class="metric-key">SKU отслеживается</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="process" id="process">
+  <div class="section-label">Как работаю</div>
+  <h2 class="section-title reveal">Процесс</h2>
+
+  <div class="process-steps">
+    <div class="step reveal">
+      <div class="step-num">ШАГ 01</div>
+      <div class="step-title">Обсуждение задачи</div>
+      <p class="step-desc">Звонок или переписка на 30–60 минут. Разбираем вашу задачу, предлагаю оптимальное решение, отвечаю на вопросы. Бесплатно.</p>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">ШАГ 02</div>
+      <div class="step-title">ТЗ и оценка</div>
+      <p class="step-desc">Составляю подробное техническое задание. Фиксируем функционал, сроки и стоимость. Всё прозрачно — никаких скрытых доплат.</p>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">ШАГ 03</div>
+      <div class="step-title">Разработка</div>
+      <p class="step-desc">Разрабатываю итерациями, показываю промежуточные результаты. Вы всегда в курсе прогресса. Работаю через GitHub — весь код доступен вам.</p>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">ШАГ 04</div>
+      <div class="step-title">Тестирование и запуск</div>
+      <p class="step-desc">Тестирую сам, затем вы. Разворачиваю на сервер, настраиваю мониторинг, обучаю команду. Сдаю полностью готовый продукт.</p>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">ШАГ 05</div>
+      <div class="step-title">Поддержка</div>
+      <p class="step-desc">2 недели бесплатной поддержки после сдачи. Отвечаю быстро, исправляю оперативно. Далее — по договорённости.</p>
+    </div>
+  </div>
+</section>
+
+<section class="stack-section" id="stack">
+  <div class="section-label">Технологии</div>
+  <h2 class="section-title reveal">Стек</h2>
+
+  <div class="stack-grid reveal">
+    <div class="stack-item"><span class="stack-emoji">🐍</span><div class="stack-name">Python 3.11</div></div>
+    <div class="stack-item"><span class="stack-emoji">🤖</span><div class="stack-name">aiogram 3</div></div>
+    <div class="stack-item"><span class="stack-emoji">🧠</span><div class="stack-name">OpenAI API</div></div>
+    <div class="stack-item"><span class="stack-emoji">⛓️</span><div class="stack-name">LangChain</div></div>
+    <div class="stack-item"><span class="stack-emoji">🐘</span><div class="stack-name">PostgreSQL</div></div>
+    <div class="stack-item"><span class="stack-emoji">⚡</span><div class="stack-name">Redis</div></div>
+    <div class="stack-item"><span class="stack-emoji">🚀</span><div class="stack-name">FastAPI</div></div>
+    <div class="stack-item"><span class="stack-emoji">🐳</span><div class="stack-name">Docker</div></div>
+    <div class="stack-item"><span class="stack-emoji">☁️</span><div class="stack-name">VPS Deploy</div></div>
+    <div class="stack-item"><span class="stack-emoji">🔗</span><div class="stack-name">REST API</div></div>
+    <div class="stack-item"><span class="stack-emoji">📊</span><div class="stack-name">Pandas</div></div>
+    <div class="stack-item"><span class="stack-emoji">🐙</span><div class="stack-name">GitHub</div></div>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div class="contact-inner">
+    <div class="section-label" style="justify-content:center;">Связаться</div>
+    <h2 class="section-title reveal">Обсудим<br>ваш проект?</h2>
+    <p class="contact-sub reveal">
+      Расскажите задачу — отвечу в течение часа.<br>
+      Первая консультация бесплатно.
+    </p>
+    <div class="contact-links reveal">
+      <a href="https://t.me/OxSerpentt" class="contact-link">
+        ✈️ Telegram
+      </a>
+      <a href="mailto:nonmaefrance1@yandex.ru" class="contact-link">
+        ✉️ Email
+      </a>
+      <a href="https://github.com/0xSerpentt" class="contact-link">
+        ⌥ GitHub
+      </a>
+    </div>
+    <div class="contact-guarantee reveal">
+      <div class="guarantee-icon">🛡️</div>
+      <div class="guarantee-text">
+        <strong>Гарантия результата</strong>
+        Если не устраивает — возвращаю деньги. Без споров. Работаю через безопасную сделку.
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-copy">© 2025 0xSerpent.DEV — ALL RIGHTS RESERVED</div>
+  <div class="footer-status">
+    <div class="badge-dot"></div>
+    ДОСТУПЕН ДЛЯ ПРОЕКТОВ
+  </div>
+</footer>
+
+<script>
+  const cursor = document.getElementById('cursor');
+  const follower = document.getElementById('follower');
+  let mouseX = 0, mouseY = 0, followX = 0, followY = 0;
+
+  document.addEventListener('mousemove', e => {
+    mouseX = e.clientX; mouseY = e.clientY;
+    cursor.style.left = mouseX - 6 + 'px';
+    cursor.style.top = mouseY - 6 + 'px';
+  });
+
+  function animateFollower() {
+    followX += (mouseX - followX) * 0.12;
+    followY += (mouseY - followY) * 0.12;
+    follower.style.left = followX - 18 + 'px';
+    follower.style.top = followY - 18 + 'px';
+    requestAnimationFrame(animateFollower);
+  }
+  animateFollower();
+
+  document.querySelectorAll('a, button, .service-card, .project-card').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.transform = 'scale(2.5)';
+      follower.style.transform = 'scale(1.5)';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursor.style.transform = 'scale(1)';
+      follower.style.transform = 'scale(1)';
+    });
+  });
+
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add('visible'), i * 80);
+      }
+    });
+  }, { threshold: 0.1 });
+
+  reveals.forEach(el => observer.observe(el));
+
+  function animateCounter(el, target, suffix = '') {
+    let current = 0;
+    const step = target / 50;
+    const timer = setInterval(() => {
+      current += step;
+      if (current >= target) { current = target; clearInterval(timer); }
+      el.textContent = Math.floor(current) + suffix;
+    }, 30);
+  }
+</script>
+</body>
+</html>
